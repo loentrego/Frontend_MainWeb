@@ -233,39 +233,57 @@
     });
 })();
 
-// Envío del formulario (misma lógica original, con estado de carga)
+// Envío del formulario "Únete"
+//  En loentrego.com va a la API (tabla solicitudes_comercio) y le llega al panel admin.
+//  En GitHub Pages (pruebas) sigue yendo a la hoja de Google de antes.
 (function () {
     var form = document.getElementById('form');
     if (!form) return;
     var boton = form.querySelector('.btn-solicitud');
+    var real = /(^|\.)loentrego\.com$/.test(location.hostname);
+
+    function enviarApi(data) {
+        return fetch('/api/publico/solicitudes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) {
+                if (!r.ok) { var e = new Error(j.mensaje || 'No se pudo enviar'); e.campos = j.campos; e.estado = r.status; throw e; }
+                return j;
+            });
+        });
+    }
+    function enviarHoja(data) {
+        return fetch("https://script.google.com/macros/s/AKfycbxGiK9Voc7DYoIJjTPw2abVXhbxr6St4UTah5njbOj7aBV1STYrBT6k_QYkibeKEDMsqg/exec", {
+            method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ comercio: data.comercio, ubicacion: data.ubicacion, celular: data.celular, pedidosdiarios: data.pedidos_diarios, mensaje: data.mensaje })
+        });
+    }
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-
+        var t = e.target;
         var data = {
-            comercio: e.target.comercio.value,
-            ubicacion: e.target.ubicacion.value,
-            celular: e.target.celular.value,
-            pedidosdiarios: e.target.pedidosdiarios.value,
-            mensaje: e.target.mensaje.value
+            comercio: t.comercio.value.trim(),
+            ubicacion: t.ubicacion.value.trim(),
+            celular: t.celular.value.replace(/\D/g, ''),
+            pedidos_diarios: t.pedidosdiarios.value,
+            mensaje: t.mensaje.value.trim(),
+            sitio_web: t.sitio_web ? t.sitio_web.value : ''
         };
+        if (!/^3\d{9}$/.test(data.celular)) { alert('Revisa el celular: 10 dígitos y empieza por 3.'); t.celular.focus(); return; }
 
         boton.classList.add('cargando');
         boton.disabled = true;
-
-        fetch("https://script.google.com/macros/s/AKfycbxGiK9Voc7DYoIJjTPw2abVXhbxr6St4UTah5njbOj7aBV1STYrBT6k_QYkibeKEDMsqg/exec", {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-        })
+        (real ? enviarApi(data) : enviarHoja(data))
         .then(function () {
             alert("Recibimos tus datos ✅ Pronto te contactaremos para conversar.");
             form.reset();
         })
         .catch(function (err) {
-            console.error(err);
-            alert("Error al enviar ❌");
+            var campos = err.campos ? Object.keys(err.campos).map(function (k) { return err.campos[k]; }).join('\n') : '';
+            alert(err.estado === 429 ? err.message : "No se pudo enviar ❌\n" + (campos || err.message || 'Revisa tu conexión e inténtalo de nuevo.'));
         })
         .finally(function () {
             boton.classList.remove('cargando');
