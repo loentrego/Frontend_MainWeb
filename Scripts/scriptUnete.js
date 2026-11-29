@@ -149,8 +149,9 @@
         else map.flyToBounds(b, { padding: pad(), duration: 1, easeLinearity: .25 });
     }
 
-    chips.forEach(function (b) {
-        b.addEventListener('click', function () { mostrar(b.dataset.zona); });
+    var contChips = document.querySelector('.mc-chips');
+    if (contChips) contChips.addEventListener('click', function (e) {
+        var b = e.target.closest('.mc-chip'); if (b) mostrar(b.dataset.zona);
     });
 
     var t;
@@ -164,8 +165,12 @@
         }, 150);
     });
 
-    actualizarInfo('todas');
-    iniciar();
+    var cargar = window.LEPublico ? window.LEPublico.zonas(ZONAS, contChips, 'mc-chip') : Promise.resolve();
+    cargar.then(function () {
+        chips = document.querySelectorAll('.mc-chip');
+        actualizarInfo('todas');
+        iniciar();
+    });
 })();
 
 /* ===== Slider automático: cobertura y tarifa  →  tamaño máximo por paquete ===== */

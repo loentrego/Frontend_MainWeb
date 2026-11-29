@@ -75,6 +75,7 @@
         b5: [4.750, -74.130], b6: [4.725, -74.150], b7: [4.700, -74.180], b8: [4.665, -74.195],
         b9: [4.630, -74.205], b10: [4.600, -74.200], b11: [4.575, -74.190], b12: [4.545, -74.175]
     };
+    // Respaldo para GitHub Pages: en loentrego.com se reemplaza por las áreas activas de la base (datos-publicos.js)
     var ZONAS = {
         bogota: { nombre: 'Bogotá', color: '#B5DB2E', texto: 'Bogotá D.C.', tarifa: 10000, recargo: 0, coords: [
             [4.795, -74.030], [4.805, -74.065], [4.800, -74.100], [4.780, -74.118],
@@ -217,8 +218,10 @@
         else map.flyToBounds(b, { padding: pad(), duration: 1.2, easeLinearity: .25 });
     }
 
-    botones.forEach(function (b) {
-        b.addEventListener('click', function () { mostrar(b.dataset.zona); });
+    // Un solo escuchador: sirve también para los botones que se crean con las áreas de la base
+    var contBotones = document.querySelector('.zona-botones');
+    if (contBotones) contBotones.addEventListener('click', function (e) {
+        var b = e.target.closest('.zona-btn'); if (b) mostrar(b.dataset.zona);
     });
 
     // Botones sutiles de zoom (+ / −): acercan o alejan sin cambiar el tamaño del mapa
@@ -243,17 +246,21 @@
         }, 150);
     });
 
-    actualizarInfo('todas');
+    var cargar = window.LEPublico ? window.LEPublico.zonas(ZONAS, contBotones, 'zona-btn') : Promise.resolve();
+    cargar.then(function () {
+        botones = document.querySelectorAll('.zona-btn');
+        actualizarInfo('todas');
 
-    // El mapa solo se carga cuando la sección está por verse (ahorra peticiones de mosaicos)
-    if ('IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (es) {
-            if (es[0].isIntersecting) { io.disconnect(); iniciar(); }
-        }, { rootMargin: '300px' });
-        io.observe(panel);
-    } else {
-        iniciar();
-    }
+        // El mapa solo se carga cuando la sección está por verse (ahorra peticiones de mosaicos)
+        if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (es) {
+                if (es[0].isIntersecting) { io.disconnect(); iniciar(); }
+            }, { rootMargin: '300px' });
+            io.observe(panel);
+        } else {
+            iniciar();
+        }
+    });
 })();
 
 /* Botones sutiles de copiar en el footer */
