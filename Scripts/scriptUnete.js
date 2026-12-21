@@ -283,8 +283,12 @@
         boton.disabled = true;
         (real ? enviarApi(data) : enviarHoja(data))
         .then(function () {
-            alert("Recibimos tus datos ✅ Pronto te contactaremos para conversar.");
+            // En vez de una alerta: la celebración sale del botón y dice qué sigue (te llamamos a ese celular)
+            var cel = data.celular.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+            var celebrar = window.Celebra ? window.Celebra.fiesta({ desde: boton, kicker: 'Solicitud recibida', titulo: '¡Bienvenido a bordo!',
+                sub: 'Te escribimos al ' + cel + ' para conversar y activar ' + (data.comercio || 'tu comercio') + '.', boton: 'Perfecto', duracion: 4200 }) : Promise.resolve(alert('Recibimos tus datos. Pronto te contactaremos.'));
             form.reset();
+            return celebrar;
         })
         .catch(function (err) {
             var campos = err.campos ? Object.keys(err.campos).map(function (k) { return err.campos[k]; }).join('\n') : '';
